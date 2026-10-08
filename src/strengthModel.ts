@@ -45,8 +45,12 @@ async function checkPwned(password: string): Promise<boolean> {
   }
 }
 
+export function lunghezzaUnicode(pwd: string): number {
+  return [...pwd].length;
+}
+
 function calcolaEntropiaLocale(pwd: string): number {
-  const L = pwd.length;
+  const L = lunghezzaUnicode(pwd);
   if (L === 0) return 0;
   let bits = 0;
   bits += 4;
@@ -98,7 +102,7 @@ function getSuggestions(pwd: string, hasPattern: boolean, isPwned: boolean): str
     return []; 
   }
 
-  if (pwd.length < 8) {
+  if (lunghezzaUnicode(pwd) < 8) {
     suggestions.push("Usa almeno 8 caratteri.");
   }
   if (!/[A-Z]/.test(pwd)) {
@@ -110,7 +114,7 @@ function getSuggestions(pwd: string, hasPattern: boolean, isPwned: boolean): str
   if (hasPattern) {
     suggestions.push("Evita sequenze comuni (es. '1234', 'abcd') o caratteri ripetuti.");
   }
-  if (suggestions.length === 0 && pwd.length < 12) {
+  if (suggestions.length === 0 && lunghezzaUnicode(pwd) < 12) {
     suggestions.push("Allunga la password con più parole o caratteri casuali.");
   }
 
@@ -118,6 +122,7 @@ function getSuggestions(pwd: string, hasPattern: boolean, isPwned: boolean): str
 }
 
 export async function calcoloRobustezza(pwd: string): Promise<Strength> {
+  pwd = pwd.normalize("NFC");
   if (!pwd) {
     return { entropyBits: 0, score: 0, label: "Inizia a digitare…", color: "#2d7dff", suggestions: []};
   }  
