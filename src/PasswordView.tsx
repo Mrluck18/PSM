@@ -1,6 +1,28 @@
 import React from "react";
 import "./PasswordInput.css";
 import { usePasswordController } from "./PasswordController";
+import type { PatternMatch, PatternType } from "./strengthModel";
+
+const ETICHETTE_PATTERN: Record<PatternType, string> = {
+  REPETITION: "Ripetizione",
+  SEQUENCE: "Sequenza",
+  KEYBOARD: "Tastiera",
+  DATE: "Data",
+};
+
+function PatternTagList({ patterns }: { patterns: PatternMatch[] }) {
+  if (patterns.length === 0) return null;
+
+  return (
+      <ul className="patternTagList" aria-label="Pattern rilevati">
+        {patterns.map((p) => (
+            <li key={`${p.type}-${p.start}`} className={`patternTag patternTag-${p.type}`}>
+              {ETICHETTE_PATTERN[p.type]}: «{p.segment}»
+            </li>
+        ))}
+      </ul>
+  );
+}
 
 export default function PasswordView() {
   // Riceve stato e azioni dal Controller
@@ -63,6 +85,8 @@ export default function PasswordView() {
         <p className="status" role="status" aria-live="polite">
           {isChecking ? "Controllo database..." : strength.label}
         </p>
+
+        {!isChecking && <PatternTagList patterns={strength.patterns} />}
 
         {!isChecking && strength.suggestions?.length > 0 && (
           <ul
