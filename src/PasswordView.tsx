@@ -1,7 +1,7 @@
 import React from "react";
 import "./PasswordInput.css";
 import { usePasswordController } from "./PasswordController";
-import type { PatternMatch, PatternType } from "./strengthModel";
+import type { PatternMatch, PatternType, ModificationSuggestion } from "./strengthModel";
 
 const ETICHETTE_PATTERN: Record<PatternType, string> = {
   REPETITION: "Ripetizione",
@@ -21,6 +21,29 @@ function PatternTagList({ patterns }: { patterns: PatternMatch[] }) {
             </li>
         ))}
       </ul>
+  );
+}
+
+function SuggestionBox({ modification }: { modification: ModificationSuggestion }) {
+  const { original, modified, weakStart, weakEnd, explanation } = modification;
+
+  return (
+      <div className="suggestionBox" aria-label="Modifica proposta">
+        <p className="suggestionExplanation">{explanation}</p>
+        <div className="suggestionRow">
+          <code className="suggestionPwd">
+            {original.slice(0, weakStart)}
+            <mark className="segmentHighlight">{original.slice(weakStart, weakEnd)}</mark>
+            {original.slice(weakEnd)}
+          </code>
+          <span className="suggestionArrow" aria-hidden="true">→</span>
+          <code className="suggestionPwd">
+            {modified.slice(0, weakStart)}
+            <mark className="segmentNew">{modified.slice(weakStart, weakEnd)}</mark>
+            {modified.slice(weakEnd)}
+          </code>
+        </div>
+      </div>
   );
 }
 
@@ -104,6 +127,10 @@ export default function PasswordView() {
               <li key={idx}>{msg}</li>
             ))}
           </ul>
+        )}
+
+        {!isChecking && strength.modification && (
+            <SuggestionBox modification={strength.modification} />
         )}
       </section>
     </main>
