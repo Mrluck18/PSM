@@ -59,11 +59,12 @@ export default function PasswordView() {
     onToggleVisibility,
   } = usePasswordController();
 
+  const shield = new URL("./favicon.svg", import.meta.url).toString();
   return (
     <main className="page">
       <section className="card">
         <header className="header">
-          <div className="icon" aria-hidden="true">🛡️</div>
+          <img className="icon" src={shield} width="48" height="48" alt="" />
           <h1 className="title">Password Strength Meter</h1>
           <p className="subtitle">Verifica la sicurezza della tua password</p>
         </header>
