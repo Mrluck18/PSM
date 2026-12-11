@@ -15,7 +15,9 @@ async function loadBlacklist(): Promise<void> {
 
     loadingPromise = (async () => {
         try {
-            const response = await fetch("/top100k_hashes.txt");
+            const response = await fetch(
+                new URL("./top100k_hashes.txt", import.meta.url).toString()
+            );
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const text = await response.text();
 
