@@ -218,13 +218,18 @@ export function detectDates(pwd: string): PatternMatch[] {
     const cifre = m[0];
     const start = m.index;
     const end = start + cifre.length;
+    const n = (da: number, a: number) => Number(cifre.slice(da, a));
 
     if (cifre.length === 8) {
-      const g = Number(cifre.slice(0, 2));
-      const mese = Number(cifre.slice(2, 4));
-      const a = Number(cifre.slice(4, 8));
-      if (isDataValida(g, mese, a)) {
+      // GGMMAAAA oppure AAAAMMGG
+      if (isDataValida(n(0, 2), n(2, 4), n(4, 8)) || isDataValida(n(6, 8), n(4, 6), n(0, 4))) {
         matches.push({ type: "DATE", segment: cifre, start, end, penalty: 20 });
+      }
+    } else if (cifre.length === 6) {
+      // GGMMAA: l'anno a due cifre può essere 19AA o 20AA
+      const g = n(0, 2), mese = n(2, 4), aa = n(4, 6);
+      if (isDataValida(g, mese, 1900 + aa) || isDataValida(g, mese, 2000 + aa)) {
+        matches.push({ type: "DATE", segment: cifre, start, end, penalty: 15 });
       }
     } else if (cifre.length === 4 && /^(19|20)/.test(cifre)) {
       matches.push({ type: "DATE", segment: cifre, start, end, penalty: 15 });
