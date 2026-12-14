@@ -160,11 +160,36 @@ export function detectSequences(pwd: string): PatternMatch[] {
   return matches;
 }
 
-const RIGHE_TASTIERA = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+const RIGHE_TASTIERA = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
 const RIGHE_BIDIREZIONALI = RIGHE_TASTIERA.flatMap((r) => [
   r,
   [...r].reverse().join(""),
 ]);
+
+// Griglia a indici: ogni tasto è (riga, colonna). Verticale = stessa colonna, diagonale = riga e colonna cambiano di 1
+const GRIGLIA_TASTIERA = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
+const POSIZIONE_TASTO = new Map<string, [number, number]>();
+GRIGLIA_TASTIERA.forEach((riga, r) =>
+  [...riga].forEach((ch, c) => POSIZIONE_TASTO.set(ch, [r, c]))
+);
+const DIREZIONI_GRIGLIA: [number, number][] = [[1, 0], [-1, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+
+function lunghezzaPercorsoGriglia(pwd: string, i: number): number {
+  const p0 = POSIZIONE_TASTO.get(pwd[i].toLowerCase());
+  if (!p0) return 0;
+  let migliore = 1;
+
+  for (const [dr, dc] of DIREZIONI_GRIGLIA) {
+    let k = 1;
+    while (i + k < pwd.length) {
+      const p = POSIZIONE_TASTO.get(pwd[i + k].toLowerCase());
+      if (!p || p[0] !== p0[0] + dr * k || p[1] !== p0[1] + dc * k) break;
+      k++;
+    }
+    if (k > migliore) migliore = k;
+  }
+  return migliore;
+}
 
 export function detectKeyboardPatterns(pwd: string): PatternMatch[] {
   const matches: PatternMatch[] = [];
@@ -188,6 +213,7 @@ export function detectKeyboardPatterns(pwd: string): PatternMatch[] {
       if (k > migliore) migliore = k;
     }
 
+    migliore = Math.max(migliore, lunghezzaPercorsoGriglia(pwd, i));
     if (migliore >= 4) {
       matches.push({
         type: "KEYBOARD",
