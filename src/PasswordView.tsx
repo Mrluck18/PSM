@@ -5,6 +5,7 @@ import type { PatternMatch, PatternType, ModificationSuggestion } from "./streng
 
 const ETICHETTE_PATTERN: Record<PatternType, string> = {
   REPETITION: "Ripetizione",
+  BLOCK: "Blocco ripetuto",
   SEQUENCE: "Sequenza",
   KEYBOARD: "Tastiera",
   DATE: "Data",

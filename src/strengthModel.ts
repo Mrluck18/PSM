@@ -20,7 +20,7 @@ export type ModificationSuggestion = {
   explanation: string;
 };
 
-export type PatternType = "REPETITION" | "SEQUENCE" | "KEYBOARD" | "DATE";
+export type PatternType = "REPETITION" | "BLOCK" | "SEQUENCE" | "KEYBOARD" | "DATE";
 
 export type PatternMatch = {
   type: PatternType;
@@ -106,6 +106,28 @@ export function detectRepeatedChars(pwd: string): PatternMatch[] {
       start: m.index,
       end: m.index + m[0].length,
       penalty: penalitaPerLunghezza(10, lunghezzaUnicode(m[0]), 3),
+    });
+  }
+  return matches;
+}
+
+export function detectRepeatedBlocks(pwd: string): PatternMatch[] {
+  const matches: PatternMatch[] = [];
+  const regex = /(.{2,})\1+/giu;
+  let m: RegExpExecArray | null;
+
+  while ((m = regex.exec(pwd)) !== null) {
+    const lunghezza = lunghezzaUnicode(m[0]);
+    if (lunghezza < 6 || new Set([...m[1].toLowerCase()]).size < 2) {
+      regex.lastIndex = m.index + 1;
+      continue;
+    }
+    matches.push({
+      type: "BLOCK",
+      segment: m[0],
+      start: m.index,
+      end: m.index + m[0].length,
+      penalty: penalitaPerLunghezza(10, lunghezza, 6),
     });
   }
   return matches;
@@ -284,6 +306,7 @@ function removeOverlaps(matches: PatternMatch[]): PatternMatch[] {
 function detectPatterns(pwd: string): PatternMatch[] {
   return removeOverlaps([
     ...detectRepeatedChars(pwd),
+    ...detectRepeatedBlocks(pwd),
     ...detectSequences(pwd),
     ...detectKeyboardPatterns(pwd),
     ...detectDates(pwd),
@@ -303,6 +326,8 @@ function calcolaPenalitaPattern(matches: PatternMatch[], base: number, L: number
 const MESSAGGI_PATTERN: Record<PatternType, (segmento: string) => string> = {
   REPETITION: (s) =>
       `${s} ripete lo stesso carattere: è uno dei primi schemi che un attaccante prova.`,
+  BLOCK: (s) =>
+      `${s} è un gruppo di caratteri ripetuto: ripeterlo aggiunge pochissima sicurezza.`,
   SEQUENCE: (s) =>
       `${s} è una sequenza ordinata di lettere o cifre, facile da indovinare.`,
   KEYBOARD: (s) =>
@@ -347,6 +372,7 @@ const MAX_TENTATIVI_TOKEN = 20;
 
 const DESCRIZIONE_PATTERN: Record<PatternType, string> = {
   REPETITION: "una ripetizione dello stesso carattere",
+  BLOCK: "un gruppo di caratteri ripetuto",
   SEQUENCE: "una sequenza ordinata",
   KEYBOARD: "una sequenza di tasti vicini",
   DATE: "un anno o una data",
