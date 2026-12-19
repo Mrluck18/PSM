@@ -19,7 +19,6 @@ export type Strength = {
 export type ModificationSuggestion = {
   original: string;
   modified: string;
-  weakSegment: string;
   weakStart: number; // incluso, indice nella password originale
   weakEnd: number;   // escluso
   explanation: string;
@@ -361,7 +360,7 @@ function getSuggestions(pwd: string, matches: PatternMatch[], isCompromised: boo
     suggestions.push(buildPatternMessage(m));
   }
 
-  if (suggestions.length === 0 && lunghezzaUnicode(pwd) < 12) {
+  if (suggestions.length === 0 && lunghezzaUnicode(pwd) < 15) {
     suggestions.push({ testo: "Allunga la password con più parole o caratteri casuali." });
   }
 
@@ -371,14 +370,6 @@ function getSuggestions(pwd: string, matches: PatternMatch[], isCompromised: boo
 // Alfabeto del token sostitutivo: 19 consonanti e le cifre 2, 3, 5, 7 (23 simboli).
 const TOKEN_CHARSET = "bcdfghjkmnpqrstvwxz2357";
 const MAX_TENTATIVI_TOKEN = 20;
-
-const DESCRIZIONE_PATTERN: Record<PatternType, string> = {
-  REPETITION: "una ripetizione dello stesso carattere",
-  BLOCK: "un gruppo di caratteri ripetuto",
-  SEQUENCE: "una sequenza ordinata",
-  KEYBOARD: "una sequenza di tasti vicini",
-  DATE: "un anno o una data",
-};
 
 function indiceCasuale(max: number): number {
   const buffer = new Uint32Array(1);
@@ -412,12 +403,9 @@ export function substituteWeakSegment(
       return {
         original: pwd,
         modified,
-        weakSegment: peggiore.segment,
         weakStart: peggiore.start,
         weakEnd: peggiore.end,
-        explanation:
-            `Il segmento ${SEGNAPOSTO} è ${DESCRIZIONE_PATTERN[peggiore.type]}. ` +
-            `Sostituiscilo con caratteri casuali della stessa lunghezza.`,
+        explanation: "Sostituisci il segmento evidenziato con caratteri casuali della stessa lunghezza.",
       };
     }
   }
