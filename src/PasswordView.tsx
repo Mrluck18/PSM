@@ -1,7 +1,7 @@
 import React from "react";
 import "./PasswordInput.css";
 import { usePasswordController } from "./PasswordController";
-import type { PatternMatch, PatternType, ModificationSuggestion } from "./strengthModel";
+import { SEGNAPOSTO, type PatternMatch, type PatternType, type ModificationSuggestion } from "./strengthModel";
 
 const ETICHETTE_PATTERN: Record<PatternType, string> = {
   REPETITION: "Ripetizione",
@@ -10,39 +10,47 @@ const ETICHETTE_PATTERN: Record<PatternType, string> = {
   DATE: "Data",
 };
 
-function PatternTagList({ patterns }: { patterns: PatternMatch[] }) {
+const maschera = (s: string) => "•".repeat(s.length);
+const vedi = (s: string, reveal: boolean) => (reveal ? s : maschera(s));
+const riempi = (testo: string, segmento: string, reveal: boolean) =>
+    testo.split(SEGNAPOSTO).join(vedi(segmento, reveal));
+
+function PatternTagList({ patterns, reveal }: { patterns: PatternMatch[]; reveal: boolean }) {
   if (patterns.length === 0) return null;
 
   return (
       <ul className="patternTagList" aria-label="Pattern rilevati">
         {patterns.map((p) => (
             <li key={`${p.type}-${p.start}`} className={`patternTag patternTag-${p.type}`}>
-              {ETICHETTE_PATTERN[p.type]}: «{p.segment}»
+              {ETICHETTE_PATTERN[p.type]}: «{vedi(p.segment, reveal)}»
             </li>
         ))}
       </ul>
   );
 }
 
-function SuggestionBox({ modification }: { modification: ModificationSuggestion }) {
-  const { original, modified, weakStart, weakEnd, explanation } = modification;
+function SuggestionBox({ modification, reveal }: { modification: ModificationSuggestion; reveal: boolean }) {
+  const { original, modified, weakStart, weakEnd, weakSegment, explanation } = modification;
 
   return (
       <div className="suggestionBox" aria-label="Modifica proposta">
-        <p className="suggestionExplanation">{explanation}</p>
+        <p className="suggestionExplanation">{riempi(explanation, weakSegment, reveal)}</p>
         <div className="suggestionRow">
-          <code className="suggestionPwd">
-            {original.slice(0, weakStart)}
-            <mark className="segmentHighlight">{original.slice(weakStart, weakEnd)}</mark>
-            {original.slice(weakEnd)}
+          <code className="suggestionPwd" aria-hidden={!reveal}>
+            {vedi(original.slice(0, weakStart), reveal)}
+            <mark className="segmentHighlight">{vedi(original.slice(weakStart, weakEnd), reveal)}</mark>
+            {vedi(original.slice(weakEnd), reveal)}
           </code>
           <span className="suggestionArrow" aria-hidden="true">→</span>
-          <code className="suggestionPwd">
-            {modified.slice(0, weakStart)}
-            <mark className="segmentNew">{modified.slice(weakStart, weakEnd)}</mark>
-            {modified.slice(weakEnd)}
+          <code className="suggestionPwd" aria-hidden={!reveal}>
+            {vedi(modified.slice(0, weakStart), reveal)}
+            <mark className="segmentNew">{vedi(modified.slice(weakStart, weakEnd), reveal)}</mark>
+            {vedi(modified.slice(weakEnd), reveal)}
           </code>
         </div>
+        {!reveal && (
+            <p className="suggestionHint">Premi «Mostra» per vedere la modifica proposta.</p>
+        )}
       </div>
   );
 }
@@ -110,7 +118,7 @@ export default function PasswordView() {
           {isChecking ? "Controllo database..." : strength.label}
         </p>
 
-        {!isChecking && <PatternTagList patterns={strength.patterns} />}
+        {!isChecking && <PatternTagList patterns={strength.patterns} reveal={showPassword} />}
 
         {!isChecking && strength.suggestions?.length > 0 && (
           <ul
@@ -124,14 +132,16 @@ export default function PasswordView() {
             }}
             aria-label="Suggerimenti per migliorare la password"
           >
-            {strength.suggestions.map((msg, idx) => (
-              <li key={idx}>{msg}</li>
+            {strength.suggestions.map((s, idx) => (
+                <li key={idx}>
+                  {s.segmento ? riempi(s.testo, s.segmento, showPassword) : s.testo}
+                </li>
             ))}
           </ul>
         )}
 
         {!isChecking && strength.modification && (
-            <SuggestionBox modification={strength.modification} />
+            <SuggestionBox modification={strength.modification} reveal={showPassword} />
         )}
       </section>
     </main>
