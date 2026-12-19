@@ -1,12 +1,17 @@
 import { sha1 } from "./cryptoUtils";
 import { isInBlacklist } from "./blacklist";
 
+export type Suggestion = {
+  testo: string;
+  segmento?: string;
+};
+
 export type Strength = {
   baseScore: number;
   score: number;
   label: string;
   color: string;
-  suggestions: string[];
+  suggestions: Suggestion[];
   patterns: PatternMatch[];
   modification?: ModificationSuggestion;
 };
@@ -323,34 +328,31 @@ function calcolaPenalitaPattern(matches: PatternMatch[], base: number, L: number
   return penalitaBase;
 }
 
-const MESSAGGI_PATTERN: Record<PatternType, (segmento: string) => string> = {
-  REPETITION: (s) =>
-      `${s} ripete lo stesso carattere: è uno dei primi schemi che un attaccante prova.`,
-  BLOCK: (s) =>
-      `${s} è un gruppo di caratteri ripetuto: ripeterlo aggiunge pochissima sicurezza.`,
-  SEQUENCE: (s) =>
-      `${s} è una sequenza ordinata di lettere o cifre, facile da indovinare.`,
-  KEYBOARD: (s) =>
-      `${s} segue l'ordine dei tasti sulla tastiera, uno schema molto frequente nelle password violate.`,
-  DATE: (s) =>
-      `${s} è riconoscibile come anno o data: gli attaccanti provano per prime le date più comuni.`,
+export const SEGNAPOSTO = "{seg}";
+
+const MESSAGGI_PATTERN: Record<PatternType, string> = {
+  REPETITION: `${SEGNAPOSTO} ripete lo stesso carattere: è uno dei primi schemi che un attaccante prova.`,
+  BLOCK: `${SEGNAPOSTO} è un gruppo di caratteri ripetuto: ripeterlo aggiunge pochissima sicurezza.`,
+  SEQUENCE: `${SEGNAPOSTO} è una sequenza ordinata di lettere o cifre, facile da indovinare.`,
+  KEYBOARD: `${SEGNAPOSTO} segue l'ordine dei tasti sulla tastiera, uno schema molto frequente nelle password violate.`,
+  DATE: `${SEGNAPOSTO} è riconoscibile come anno o data: gli attaccanti provano per prime le date più comuni.`,
 };
 
-export function buildPatternMessage(match: PatternMatch): string {
-  return MESSAGGI_PATTERN[match.type](match.segment);
+export function buildPatternMessage(match: PatternMatch): Suggestion {
+  return { testo: MESSAGGI_PATTERN[match.type], segmento: match.segment };
 }
 
 const MAX_MESSAGGI = 2;
 
-function getSuggestions(pwd: string, matches: PatternMatch[], isCompromised: boolean): string[] {
+function getSuggestions(pwd: string, matches: PatternMatch[], isCompromised: boolean): Suggestion[] {
   if (isCompromised) {
     return [];
   }
 
-  const suggestions: string[] = [];
+  const suggestions: Suggestion[] = [];
 
   if (lunghezzaUnicode(pwd) < 8) {
-    suggestions.push("Usa almeno 8 caratteri.");
+    suggestions.push({ testo: "Usa almeno 8 caratteri." });
   }
 
   // Prima i problemi più gravi: l'utente vede sempre i due più importanti
@@ -360,7 +362,7 @@ function getSuggestions(pwd: string, matches: PatternMatch[], isCompromised: boo
   }
 
   if (suggestions.length === 0 && lunghezzaUnicode(pwd) < 12) {
-    suggestions.push("Allunga la password con più parole o caratteri casuali.");
+    suggestions.push({ testo: "Allunga la password con più parole o caratteri casuali." });
   }
 
   return suggestions.slice(0, MAX_MESSAGGI);
@@ -414,7 +416,7 @@ export function substituteWeakSegment(
         weakStart: peggiore.start,
         weakEnd: peggiore.end,
         explanation:
-            `Il segmento ${peggiore.segment} è ${DESCRIZIONE_PATTERN[peggiore.type]}. ` +
+            `Il segmento ${SEGNAPOSTO} è ${DESCRIZIONE_PATTERN[peggiore.type]}. ` +
             `Sostituiscilo con caratteri casuali della stessa lunghezza.`,
       };
     }
