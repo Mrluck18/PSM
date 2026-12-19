@@ -19,7 +19,6 @@ export type Strength = {
 export type ModificationSuggestion = {
   original: string;
   modified: string;
-  weakSegment: string;
   weakStart: number; // incluso, indice nella password originale
   weakEnd: number;   // escluso
   explanation: string;
@@ -308,13 +307,6 @@ function getSuggestions(pwd: string, matches: PatternMatch[], isCompromised: boo
 const TOKEN_CHARSET = "bcdfghjkmnpqrstvwxz2357";
 const MAX_TENTATIVI_TOKEN = 20;
 
-const DESCRIZIONE_PATTERN: Record<PatternType, string> = {
-  REPETITION: "una ripetizione dello stesso carattere",
-  SEQUENCE: "una sequenza ordinata",
-  KEYBOARD: "una sequenza di tasti vicini",
-  DATE: "un anno o una data",
-};
-
 function indiceCasuale(max: number): number {
   const buffer = new Uint32Array(1);
   crypto.getRandomValues(buffer);
@@ -347,12 +339,9 @@ export function substituteWeakSegment(
       return {
         original: pwd,
         modified,
-        weakSegment: peggiore.segment,
         weakStart: peggiore.start,
         weakEnd: peggiore.end,
-        explanation:
-            `Il segmento «${SEGNAPOSTO}» è ${DESCRIZIONE_PATTERN[peggiore.type]}. ` +
-            `Sostituiscilo con caratteri casuali della stessa lunghezza.`,
+        explanation: "Sostituisci il segmento evidenziato con caratteri casuali della stessa lunghezza.",
       };
     }
   }

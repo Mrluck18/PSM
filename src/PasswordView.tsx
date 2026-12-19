@@ -30,11 +30,11 @@ function PatternTagList({ patterns, reveal }: { patterns: PatternMatch[]; reveal
 }
 
 function SuggestionBox({ modification, reveal }: { modification: ModificationSuggestion; reveal: boolean }) {
-  const { original, modified, weakStart, weakEnd, weakSegment, explanation } = modification;
+  const { original, modified, weakStart, weakEnd, explanation } = modification;
 
   return (
       <div className="suggestionBox" aria-label="Modifica proposta">
-        <p className="suggestionExplanation">{riempi(explanation, weakSegment, reveal)}</p>
+        <p className="suggestionExplanation">{explanation}</p>
         <div className="suggestionRow">
           <code className="suggestionPwd" aria-hidden={!reveal}>
             {vedi(original.slice(0, weakStart), reveal)}
